@@ -42,7 +42,7 @@ class QuantSoupModelTrainer(pl.LightningModule):
         self.output_dir_mesh = Path(f'runs/{self.config.experiment}/mesh')
         self.output_dir_mesh.mkdir(exist_ok=True, parents=True)
         if self.config.ft_resume is not None:
-            self.model.load_state_dict(get_parameters_from_state_dict(torch.load(self.config.ft_resume, map_location='cpu')['state_dict'], "model"))
+            self.model.load_state_dict(get_parameters_from_state_dict(torch.load(self.config.ft_resume, map_location='cpu', weights_only=False)['state_dict'], "model"))
         self.automatic_optimization = False
 
     def configure_optimizers(self):

@@ -1,8 +1,8 @@
 import torch
 import torch.nn as nn
 import torch_geometric
-import torch_scatter
 
+from util.misc import scatter_max, scatter_mean
 from util.positional_encoding import get_embedder
 
 
@@ -45,7 +45,7 @@ class GraphEncoder(nn.Module):
         x = self.relu(self.norm4(self.gc4(x, edge_index)))
         x = self.gc5(x, edge_index)
         if not self.no_max_pool:
-            x = torch_scatter.scatter_max(x, batch, dim=0)[0]
+            x = scatter_max(x, batch, dim=0)
             x = x[batch, :]
         if self.use_point_features:
             return torch.cat([x, point_features], dim=-1)
@@ -77,7 +77,7 @@ class GraphEncoderTriangleSoup(nn.Module):
         features = features.reshape(N * 3, F // 3)
         assert features.shape[0] == face_indices.shape[0] * face_indices.shape[1], "Features and face indices must match in size"
         vertex_features = torch.zeros([num_vertices, features.shape[1]], device=features.device)
-        torch_scatter.scatter_mean(features, face_indices.reshape(-1), out=vertex_features, dim=0)
+        scatter_mean(features, face_indices.reshape(-1), out=vertex_features, dim=0)
         distributed_features = vertex_features[face_indices.reshape(-1), :]
         distributed_features = distributed_features.reshape(N, F)
         return distributed_features

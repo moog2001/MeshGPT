@@ -8,12 +8,11 @@ import torch.utils.data
 import pickle
 from numpy import random
 import trimesh
-import torch_scatter
 
 from dataset import get_shifted_sequence
 from dataset.triangles import create_feature_stack
 from trainer import create_conv_batch, get_rvqvae_v0_encoder_vq, get_rvqvae_v1_encoder_vq
-from util.misc import normalize_vertices, scale_vertices
+from util.misc import normalize_vertices, scale_vertices, scatter_mean
 from util.visualization import triangle_sequence_to_mesh
 
 
@@ -436,6 +435,6 @@ class QuantizedSoupTripletsCreator(QuantizedSoupCreator):
 def distribute_features(features, face_indices, num_vertices, device):
     assert features.shape[0] == face_indices.shape[0] * face_indices.shape[1], "Features and face indices must match in size"
     vertex_features = torch.zeros([num_vertices, features.shape[1]], device=device)
-    torch_scatter.scatter_mean(features, face_indices.reshape(-1), out=vertex_features, dim=0)
+    scatter_mean(features, face_indices.reshape(-1), out=vertex_features, dim=0)
     distributed_features = vertex_features[face_indices.reshape(-1), :]
     return distributed_features

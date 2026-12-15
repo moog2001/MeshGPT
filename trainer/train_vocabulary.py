@@ -1,5 +1,4 @@
 import omegaconf
-import torch_scatter
 import trimesh
 from cosine_annealing_warmup import CosineAnnealingWarmupRestarts
 import pytorch_lightning as pl
@@ -15,6 +14,7 @@ from model.encoder import GraphEncoder
 from model.decoder import resnet34_decoder
 from model.softargmax import softargmax
 from trainer import create_trainer, step, create_conv_batch
+from util.misc import scatter_mean
 from util.visualization import plot_vertices_and_faces, triangle_sequence_to_mesh
 
 
@@ -251,7 +251,7 @@ def distribute_features(features, face_indices, num_vertices, device):
     # face_indices is N x 3
     assert features.shape[0] == face_indices.shape[0] * face_indices.shape[1], "Features and face indices must match in size"
     vertex_features = torch.zeros([num_vertices, features.shape[1]], device=device)
-    torch_scatter.scatter_mean(features, face_indices.reshape(-1), out=vertex_features, dim=0)
+    scatter_mean(features, face_indices.reshape(-1), out=vertex_features, dim=0)
     distributed_features = vertex_features[face_indices.reshape(-1), :]
     return distributed_features
 

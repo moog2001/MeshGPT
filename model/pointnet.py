@@ -378,7 +378,7 @@ class PointNet(nn.Module):
     
 def get_pointnet_classifier():
     classifier = PointNet(40, normal_channel=False)
-    checkpoint = torch.load('pretrained/pointnet.pth')
+    checkpoint = torch.load('pretrained/pointnet.pth', map_location='cpu', weights_only=False)
     classifier.load_state_dict(checkpoint['model_state_dict'])
     classifier = classifier.eval()
     return classifier

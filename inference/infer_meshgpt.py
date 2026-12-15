@@ -32,7 +32,7 @@ def main(config, mode):
     output_dir_mesh.mkdir(exist_ok=True, parents=True)
     model_cfg = get_qsoup_model_config(config, vq_cfg.embed_levels)
     model = QuantSoupTransformer(model_cfg, vq_cfg)
-    state_dict = torch.load(config.resume, map_location="cpu")["state_dict"]
+    state_dict = torch.load(config.resume, map_location="cpu", weights_only=False)["state_dict"]
     sequencer = QuantizedSoupTripletsCreator(config, vq_cfg)
     model.load_state_dict(get_parameters_from_state_dict(state_dict, "model"))
     model = model.to(device)

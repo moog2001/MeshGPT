@@ -180,7 +180,7 @@ def get_rvqvae_v0_all(config, resume):
 
 
 def get_rvqvae_v0_encoder_vq(config, resume):
-    state_dict = torch.load(resume, map_location="cpu")["state_dict"]
+    state_dict = torch.load(resume, map_location="cpu", weights_only=False)["state_dict"]
     encoder = GraphEncoder(no_max_pool=config.g_no_max_pool, aggr=config.g_aggr, graph_conv=config.graph_conv, use_point_features=config.use_point_feats)
     pre_quant = torch.nn.Linear(512, config.embed_dim)
     post_quant = torch.nn.Linear(config.embed_dim, 512)
@@ -204,7 +204,7 @@ def get_rvqvae_v0_encoder_vq(config, resume):
 
 
 def get_rvqvae_v0_decoder(config, resume, device=torch.device("cpu")):
-    state_dict = torch.load(resume, map_location="cpu")["state_dict"]
+    state_dict = torch.load(resume, map_location="cpu", weights_only=False)["state_dict"]
     decoder = resnet34_decoder(512, config.num_tokens - 2, config.ce_output)
     decoder.load_state_dict(get_parameters_from_state_dict(state_dict, "decoder"))
     decoder = decoder.to(device).eval()
@@ -212,7 +212,7 @@ def get_rvqvae_v0_decoder(config, resume, device=torch.device("cpu")):
 
 
 def get_rvqvae_v1_encoder_vq(config, resume):
-    state_dict = torch.load(resume, map_location="cpu")["state_dict"]
+    state_dict = torch.load(resume, map_location="cpu", weights_only=False)["state_dict"]
     encoder = GraphEncoder(no_max_pool=config.g_no_max_pool, aggr=config.g_aggr, graph_conv=config.graph_conv, use_point_features=config.use_point_feats, output_dim=576)
     pre_quant = torch.nn.Linear(192, config.embed_dim)
     post_quant = torch.nn.Linear(config.embed_dim * 3, 512)

@@ -2,6 +2,38 @@ import numpy as np
 import torch
 from collections import OrderedDict
 
+try:
+    import torch_scatter as _torch_scatter
+except ImportError:
+    _torch_scatter = None
+
+
+def scatter_mean(src, index, out=None, dim=0):
+    if _torch_scatter is not None:
+        return _torch_scatter.scatter_mean(src, index, out=out, dim=dim)
+    if out is None:
+        size = list(src.shape)
+        size[dim] = int(index.max().item()) + 1 if index.numel() > 0 else 0
+        out = torch.zeros(size, device=src.device, dtype=src.dtype)
+    expanded_index = index
+    while expanded_index.ndim < src.ndim:
+        expanded_index = expanded_index.unsqueeze(-1)
+    expanded_index = expanded_index.expand_as(src)
+    return out.scatter_reduce_(dim, expanded_index, src, reduce="mean", include_self=False)
+
+
+def scatter_max(src, index, dim=0):
+    if _torch_scatter is not None:
+        return _torch_scatter.scatter_max(src, index, dim=dim)[0]
+    size = list(src.shape)
+    size[dim] = int(index.max().item()) + 1 if index.numel() > 0 else 0
+    out = torch.zeros(size, device=src.device, dtype=src.dtype)
+    expanded_index = index
+    while expanded_index.ndim < src.ndim:
+        expanded_index = expanded_index.unsqueeze(-1)
+    expanded_index = expanded_index.expand_as(src)
+    return out.scatter_reduce_(dim, expanded_index, src, reduce="amax", include_self=False)
+
 
 def get_parameters_from_state_dict(state_dict, filter_key):
     new_state_dict = OrderedDict()
@@ -72,12 +104,12 @@ def scale_vertices(vertices, x_lims=(0.75, 1.25), y_lims=(0.75, 1.25), z_lims=(0
 
 def shift_vertices(vertices, x_lims=(-0.1, 0.1), y_lims=(-0.1, 0.1), z_lims=(-0.075, 0.075)):
     # shift x, y, z
-    x = np.random.uniform(low=x_lims[0], high=x_lims[1], size=(1,))
-    y = np.random.uniform(low=y_lims[0], high=y_lims[1], size=(1,))
-    z = np.random.uniform(low=z_lims[0], high=z_lims[1], size=(1,))
-    x = max(min(x, 0.5 - vertices[:, 0].max()), -0.5 - vertices[:, 0].min())
-    y = max(min(y, 0.5 - vertices[:, 1].max()), -0.5 - vertices[:, 1].min())
-    z = max(min(z, 0.5 - vertices[:, 2].max()), -0.5 - vertices[:, 2].min())
+    x = float(np.random.uniform(low=x_lims[0], high=x_lims[1]))
+    y = float(np.random.uniform(low=y_lims[0], high=y_lims[1]))
+    z = float(np.random.uniform(low=z_lims[0], high=z_lims[1]))
+    x = max(min(x, float(0.5 - vertices[:, 0].max())), float(-0.5 - vertices[:, 0].min()))
+    y = max(min(y, float(0.5 - vertices[:, 1].max())), float(-0.5 - vertices[:, 1].min()))
+    z = max(min(z, float(0.5 - vertices[:, 2].max())), float(-0.5 - vertices[:, 2].min()))
     vertices = np.stack([vertices[:, 0] + x, vertices[:, 1] + y, vertices[:, 2] + z], axis=-1)
     return vertices
 
